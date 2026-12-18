@@ -7,8 +7,8 @@ directory = "./public"
 binding = "ASSETS"
 run_worker_first = ["/api/*", "/go/*"]
 
-# 请在 Cloudflare 控制台或通过 `npx wrangler kv namespace create NAV_KV` 创建命名空间，
-# 然后把下方 id 替换为真实的 KV Namespace ID（本地 `wrangler dev` 会自动使用模拟 KV）。
-[[kv_namespaces]]
-binding = "NAV_KV"
-id = "00000000000000000000000000000000"
+# 线上可直接从 Cloudflare 控制台导入 GitHub 部署，随后在 Worker 的 Settings -> Bindings 中绑定 KV 命名空间 NAV_KV。
+# 本地使用 `wrangler dev` 如需模拟 KV，可临时取消下方注释；或替换为真实 KV ID 后使用。
+# [[kv_namespaces]]
+# binding = "NAV_KV"
+# id = "00000000000000000000000000000000"

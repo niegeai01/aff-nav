@@ -23,7 +23,7 @@ aff-nav/
 ├── data/seed.json         # 初始 JSON 种子数据（含 5 大分类与 8 个免费 AI 中转站）
 ├── public/
 │   ├── index.html         # 前台导航主页
-│   ├── admin.html         # 后台管理页面
+│   ├── admin/index.html   # 后台管理页面
 │   └── assets/            # 样式与前端 JS
 ├── src/worker.js          # Cloudflare Worker 后端（API、KV 读写、鉴权、跳转计数）
 ├── wrangler.toml          # Workers Static Assets + KV 配置
@@ -49,7 +49,17 @@ aff-nav/
 
 ## 部署到 Cloudflare Workers / Pages
 
-### 方式一：Cloudflare Workers（推荐，已配置 Static Assets）
+### 方式一：Cloudflare 控制台导入 GitHub 一键部署（推荐）
+
+1. 打开 Cloudflare 控制台 **Workers & Pages → Create → Import a repository**，选择本 GitHub 仓库：
+   - **Build command**：留空
+   - **Deploy command**：默认 `npx wrangler deploy`
+   - 点击部署即可上线（未绑定 KV 时前台会自动使用内置 `data/seed.json`）。
+2. 部署成功后进入该 Worker 的 **Settings**：
+   - **Bindings → Add → KV namespace**：变量名填 `NAV_KV`，关联一个新建的 KV 命名空间（用于后台持久化保存与点击计数）。
+   - **Variables and Secrets → Add**：新增 `ADMIN_PASSWORD`（选择 Secret 类型，作为后台登录密码）和 `SESSION_SECRET`（随机签名密钥）。
+
+### 方式二：通过 Wrangler CLI 部署
 
 1. 登录 Cloudflare：
    ```powershell
@@ -59,7 +69,7 @@ aff-nav/
    ```powershell
    npx wrangler kv namespace create NAV_KV
    ```
-3. 将命令行返回的 `id` 填入 `wrangler.toml` 的 `[[kv_namespaces]]` 中：
+3. 取消 `wrangler.toml` 中 `[[kv_namespaces]]` 的注释，并将返回的 `id` 填入：
    ```toml
    [[kv_namespaces]]
    binding = "NAV_KV"
@@ -74,7 +84,3 @@ aff-nav/
    ```powershell
    npx wrangler deploy
    ```
-
-### 方式二：Cloudflare Pages
-
-如需部署到 Cloudflare Pages，可直接绑定本仓库 `aff-nav` 目录并设置构建输出目录为 `public`，将 `NAV_KV`、环境变量 `ADMIN_PASSWORD` / `SESSION_SECRET` 配置到 Pages 项目 Settings 中（或在 Git 集成中选择 Workers with Static Assets 模式直接部署 `wrangler.toml`）。
