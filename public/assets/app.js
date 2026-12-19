@@ -245,9 +245,9 @@ function renderSiteIconHtml(site) {
         class="site-favicon-img"
         src="${iconUrl}"
         alt=""
-        width="28"
-        height="28"
-        loading="lazy"
+        width="44"
+        height="44"
+        decoding="async"
         onerror="this.hidden=true;this.nextElementSibling.hidden=false;"
       >
       <span class="site-avatar-fallback" hidden>${fallback}</span>
@@ -315,6 +315,15 @@ function renderAiRelayCard(site, catMap) {
       </details>`
     : '';
 
+  const approvedForSite = (state.data.approvedDonations || []).filter((d) => d.siteId === site.id);
+  const donationsHtml = approvedForSite.length > 0
+    ? renderDonationsForSite(site.id)
+    : (site.allowDonation ? '<div class="donation-needed-note">暂无邀请码，需要捐赠</div>' : '');
+
+  const donateBtnHtml = site.allowDonation
+    ? `<button type="button" class="copy-btn" data-donate-for="${escapeHtml(site.id)}">捐赠邀请</button>`
+    : '';
+
   const quotaHtml = site.quotaSummary
     ? `<div class="quota-foot">
         <div class="quota-main">${escapeHtml(site.quotaSummary)}</div>
@@ -348,10 +357,12 @@ function renderAiRelayCard(site, catMap) {
         <div class="card-col">
           ${quotaHtml}
           ${promoHtml}
+          ${donationsHtml}
           <a class="cta-btn" href="${goUrl}" target="_blank" rel="noopener noreferrer">
             <span>${escapeHtml(site.ctaText || '查看福利并注册')}</span>
             <span aria-hidden="true">↗</span>
           </a>
+          ${donateBtnHtml}
         </div>
       </article>
     `;
@@ -378,6 +389,8 @@ function renderAiRelayCard(site, catMap) {
         <span aria-hidden="true">↗</span>
       </a>
       ${promoHtml}
+      ${donationsHtml}
+      ${donateBtnHtml}
       ${rulesHtml}
       ${quotaHtml}
     </article>
@@ -406,7 +419,12 @@ function renderSimpleCard(site, catMap) {
       </div>`
     : '';
 
-  const forumDonateHint = site.categoryId === 'forum'
+  const approvedForSite = (state.data.approvedDonations || []).filter((d) => d.siteId === site.id);
+  const donationsHtml = approvedForSite.length > 0
+    ? renderDonationsForSite(site.id)
+    : (site.allowDonation ? '<div class="donation-needed-note">暂无邀请码，需要捐赠</div>' : '');
+
+  const forumDonateHint = site.allowDonation
     ? `<button type="button" class="copy-btn" data-donate-for="${escapeHtml(site.id)}">捐赠邀请</button>`
     : '';
 
@@ -430,7 +448,7 @@ function renderSimpleCard(site, catMap) {
         <div class="card-col">
           ${site.quotaSummary ? `<div class="quota-main">${escapeHtml(site.quotaSummary)}</div>` : ''}
           ${tagsHtml}
-          ${renderDonationsForSite(site.id)}
+          ${donationsHtml}
         </div>
 
         <div class="card-col">
@@ -462,7 +480,7 @@ function renderSimpleCard(site, catMap) {
       ${site.quotaSummary ? `<div class="quota-note">${escapeHtml(site.quotaSummary)}</div>` : ''}
       ${tagsHtml}
       ${promoHtml}
-      ${renderDonationsForSite(site.id)}
+      ${donationsHtml}
       <div class="card-head" style="margin-top:auto;gap:8px;">
         <a class="cta-btn" href="${goUrl}" target="_blank" rel="noopener noreferrer">
           <span>${escapeHtml(site.ctaText || '直达站点')}</span>
@@ -601,13 +619,17 @@ function applyGlobalSettings() {
 }
 
 function populateDonateForumOptions(preselectSiteId = '') {
-  const forumSites = state.data.sites.filter((s) => s.categoryId === 'forum');
+  const donationSites = state.data.sites.filter((s) => Boolean(s.allowDonation));
   els.donateSiteSelect.innerHTML =
-    '<option value="">其他论坛（手动填写名称）</option>' +
-    forumSites.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}（${escapeHtml(extractDomain(s))}）</option>`).join('');
+    donationSites
+      .map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}（${escapeHtml(extractDomain(s))}）</option>`)
+      .join('') +
+    '<option value="">其他论坛（手动填写名称）</option>';
 
-  if (preselectSiteId && forumSites.some((s) => s.id === preselectSiteId)) {
+  if (preselectSiteId && donationSites.some((s) => s.id === preselectSiteId)) {
     els.donateSiteSelect.value = preselectSiteId;
+  } else if (donationSites.length > 0) {
+    els.donateSiteSelect.value = donationSites[0].id;
   } else {
     els.donateSiteSelect.value = '';
   }

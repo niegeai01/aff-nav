@@ -1,6 +1,6 @@
 import seedData from '../../data/seed.json';
 
-const SITE_DATA_KEY = 'aff_nav_data_v2';
+const SITE_DATA_KEY = 'aff_nav_data_v3';
 const CLICK_STATS_KEY = 'aff_nav_clicks_v1';
 const DONATIONS_KEY = 'aff_nav_donations_v1';
 const SESSION_COOKIE_NAME = 'aff_admin_session';
@@ -169,6 +169,7 @@ function normalizeData(raw) {
       sortOrder: Number.isFinite(Number(site?.sortOrder)) ? Number(site.sortOrder) : idx + 1,
       status,
       visible: site?.visible !== false,
+      allowDonation: Boolean(site?.allowDonation),
       summary: String(site?.summary || '').trim(),
       url,
       ctaText: String(site?.ctaText || '查看福利并注册').trim(),
@@ -196,7 +197,7 @@ function normalizeData(raw) {
     .filter((faq) => faq.question && faq.answer);
 
   return {
-    version: 2,
+    version: 3,
     updatedAt: String(input.updatedAt || todayDateString()).trim(),
     settings,
     categories,
@@ -424,6 +425,9 @@ async function handlePublicDonationSubmit(request, env) {
   const data = await loadData(env);
   const siteId = String(body.siteId || '').trim();
   const matchedSite = siteId ? data.sites.find((s) => s.id === siteId) : null;
+  if (matchedSite && !matchedSite.allowDonation) {
+    return errorResponse(request, env, `站点「${matchedSite.name}」当前未开启捐赠邀请功能`, 400);
+  }
 
   const forumName = matchedSite ? matchedSite.name : String(body.forumName || '').trim().slice(0, 60);
   const forumUrlRaw = matchedSite ? matchedSite.url : String(body.forumUrl || '').trim();

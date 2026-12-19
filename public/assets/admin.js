@@ -258,6 +258,7 @@ function renderSiteFiltersAndTable() {
           <td>
             <strong>${escapeHtml(s.name)}</strong>
             ${s.featured ? ' · 置顶' : ''}
+            ${s.allowDonation ? ' · 需捐赠' : ''}
             ${s.visible === false ? ' · 已下架' : ''}
           </td>
           <td>${escapeHtml(cat?.name || s.categoryId)}</td>
@@ -417,6 +418,7 @@ function openSiteModal(site = null) {
   document.getElementById('siteFeaturedInput').checked = Boolean(site?.featured);
   document.getElementById('siteVisibleInput').checked = site ? site.visible !== false : true;
   document.getElementById('siteKycInput').checked = Boolean(site?.requireKyc);
+  document.getElementById('siteAllowDonationInput').checked = Boolean(site?.allowDonation);
 
   els.siteModal.showModal();
 }
@@ -532,7 +534,8 @@ els.siteForm.addEventListener('submit', async (e) => {
     sortOrder: Number(document.getElementById('siteSortInput').value) || 10,
     featured: document.getElementById('siteFeaturedInput').checked,
     visible: document.getElementById('siteVisibleInput').checked,
-    requireKyc: document.getElementById('siteKycInput').checked
+    requireKyc: document.getElementById('siteKycInput').checked,
+    allowDonation: document.getElementById('siteAllowDonationInput').checked
   };
 
   try {
