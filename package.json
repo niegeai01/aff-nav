@@ -1,10 +1,11 @@
 {
   "name": "aff-nav",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Cloudflare Workers AFF 导航站（带分类管理、后台管理与 JSON KV 存储）",
+  "description": "NieGe Meta AFF Navigation - Cloudflare Pages & 前后端分离 AFF 导航站",
   "scripts": {
-    "dev": "wrangler dev --port 8788",
-    "deploy": "wrangler deploy"
+    "dev": "wrangler pages dev public --kv NAV_KV --compatibility-date=2026-01-01 --port 8788",
+    "deploy:pages": "wrangler pages deploy public",
+    "deploy:api": "wrangler deploy --config wrangler.api.example.toml"
   }
 }

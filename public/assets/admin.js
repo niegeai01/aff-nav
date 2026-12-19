@@ -1,8 +1,11 @@
+const API_BASE = String(window.AFF_CONFIG?.API_BASE || '').replace(/\/+$/, '');
 const STORAGE_THEME_KEY = 'aff_nav_theme';
+const STORAGE_BEARER_KEY = 'aff_admin_bearer';
 
 const adminState = {
   data: null,
   clicks: {},
+  donations: [],
   kvBound: true,
   activeTab: 'overview'
 };
@@ -16,14 +19,17 @@ const els = {
   kvWarning: document.getElementById('kvWarning'),
   logoutBtn: document.getElementById('logoutBtn'),
   themeToggleBtn: document.getElementById('themeToggleBtn'),
-  themeIcon: document.getElementById('themeIcon'),
+  themeLabel: document.getElementById('themeLabel'),
   adminTabs: document.getElementById('adminTabs'),
+  pendingDonationBadge: document.getElementById('pendingDonationBadge'),
   statsGrid: document.getElementById('statsGrid'),
   overviewCatBody: document.getElementById('overviewCatBody'),
   adminSiteCatFilter: document.getElementById('adminSiteCatFilter'),
   adminSiteSearch: document.getElementById('adminSiteSearch'),
   addSiteBtn: document.getElementById('addSiteBtn'),
   sitesTableBody: document.getElementById('sitesTableBody'),
+  refreshDonationsBtn: document.getElementById('refreshDonationsBtn'),
+  donationsTableBody: document.getElementById('donationsTableBody'),
   addCatBtn: document.getElementById('addCatBtn'),
   catsTableBody: document.getElementById('catsTableBody'),
   settingsForm: document.getElementById('settingsForm'),
@@ -42,6 +48,10 @@ const els = {
   catForm: document.getElementById('catForm'),
   toastRegion: document.getElementById('toastRegion')
 };
+
+function apiUrl(path) {
+  return `${API_BASE}${path}`;
+}
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -62,22 +72,21 @@ function showToast(message) {
 
 function initTheme() {
   const saved = localStorage.getItem(STORAGE_THEME_KEY);
-  const theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+  const theme = saved === 'dark' || saved === 'light' ? saved : 'light';
   document.documentElement.setAttribute('data-theme', theme);
   document.documentElement.style.colorScheme = theme;
-  els.themeIcon.textContent = theme === 'dark' ? '☀' : '☾';
+  els.themeLabel.textContent = theme === 'light' ? '夜幕' : '纸白';
 }
 
 els.themeToggleBtn.addEventListener('click', () => {
-  const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
-  const next = cur === 'dark' ? 'light' : 'dark';
+  const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  const next = cur === 'light' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', next);
   document.documentElement.style.colorScheme = next;
-  els.themeIcon.textContent = next === 'dark' ? '☀' : '☾';
+  els.themeLabel.textContent = next === 'light' ? '夜幕' : '纸白';
   localStorage.setItem(STORAGE_THEME_KEY, next);
 });
 
-// 原生 <dialog closedby="any"> 在 Safari 等未支持浏览器上的点击外部关闭回退（Modern Web Guidance）
 function attachDialogLightDismissFallback(dialog) {
   if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
   dialog.addEventListener('click', (event) => {
@@ -97,20 +106,25 @@ attachDialogLightDismissFallback(els.catModal);
 
 document.addEventListener('click', (e) => {
   const closeId = e.target.closest('[data-close-modal]')?.dataset.closeModal;
-  if (closeId) {
-    document.getElementById(closeId)?.close();
-  }
+  if (closeId) document.getElementById(closeId)?.close();
 });
 
-async function apiFetch(url, options = {}) {
-  const res = await fetch(url, {
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+async function apiFetch(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  const bearer = sessionStorage.getItem(STORAGE_BEARER_KEY);
+  if (API_BASE && bearer) {
+    headers.Authorization = `Bearer ${bearer}`;
+  }
+
+  const res = await fetch(apiUrl(path), {
+    credentials: API_BASE ? 'include' : 'same-origin',
+    headers,
     ...options
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && url !== '/api/auth/login') {
+    if (res.status === 401 && path !== '/api/auth/login') {
+      sessionStorage.removeItem(STORAGE_BEARER_KEY);
       showLogin(true);
     }
     throw new Error(json.error || `请求失败 (${res.status})`);
@@ -151,6 +165,7 @@ async function loadAdminData() {
   const res = await apiFetch('/api/admin/data', { method: 'GET' });
   adminState.data = res.data;
   adminState.clicks = res.clicks || {};
+  adminState.donations = res.donations || [];
   adminState.kvBound = Boolean(res.kvBound);
   els.kvWarning.hidden = adminState.kvBound;
   renderAll();
@@ -161,7 +176,7 @@ function switchTab(tab) {
   for (const btn of els.adminTabs.querySelectorAll('.cat-tab')) {
     btn.classList.toggle('is-active', btn.dataset.tab === tab);
   }
-  for (const id of ['overview', 'sites', 'categories', 'settings', 'json']) {
+  for (const id of ['overview', 'sites', 'donations', 'categories', 'settings', 'json']) {
     document.getElementById(`tab-${id}`).hidden = id !== tab;
   }
 }
@@ -174,6 +189,7 @@ els.adminTabs.addEventListener('click', (e) => {
 function renderAll() {
   renderOverview();
   renderSiteFiltersAndTable();
+  renderDonationsTable();
   renderCategoriesTable();
   renderSettingsForm();
   els.jsonEditor.value = JSON.stringify(adminState.data, null, 2);
@@ -182,13 +198,14 @@ function renderAll() {
 function renderOverview() {
   const { categories, sites } = adminState.data;
   const totalClicks = Object.values(adminState.clicks).reduce((sum, n) => sum + (Number(n) || 0), 0);
-  const visibleSites = sites.filter((s) => s.visible !== false).length;
+  const pendingCount = adminState.donations.filter((d) => d.status === 'pending').length;
+  els.pendingDonationBadge.textContent = String(pendingCount);
 
   els.statsGrid.innerHTML = `
-    <div class="stat-card"><div class="stat-label">收录站点数</div><div class="stat-value tabular">${sites.length}</div></div>
-    <div class="stat-card"><div class="stat-label">前台可见站点</div><div class="stat-value tabular">${visibleSites}</div></div>
-    <div class="stat-card"><div class="stat-label">分类数量</div><div class="stat-value tabular">${categories.length}</div></div>
-    <div class="stat-card"><div class="stat-label">累计 AFF 点击</div><div class="stat-value tabular">${totalClicks}</div></div>
+    <div class="stat-card"><div class="stat-key">收录站点数</div><div class="stat-val tabular">${sites.length}</div></div>
+    <div class="stat-card"><div class="stat-key">分类数量</div><div class="stat-val tabular">${categories.length}</div></div>
+    <div class="stat-card"><div class="stat-key">待审核捐赠</div><div class="stat-val tabular">${pendingCount}</div></div>
+    <div class="stat-card"><div class="stat-key">累计 AFF 点击</div><div class="stat-val tabular">${totalClicks}</div></div>
   `;
 
   const counts = new Map();
@@ -198,9 +215,9 @@ function renderOverview() {
     .map(
       (c) => `
       <tr>
-        <td>${escapeHtml(c.icon || '📁')} ${escapeHtml(c.name)}</td>
+        <td><strong>${escapeHtml(c.name)}</strong></td>
         <td class="tabular">${counts.get(c.id) || 0}</td>
-        <td>${c.visible !== false ? '可见' : '已隐藏'}</td>
+        <td>${c.visible !== false ? '可见' : '隐藏'}</td>
         <td class="tabular">${c.sortOrder}</td>
       </tr>
     `
@@ -223,12 +240,12 @@ function renderSiteFiltersAndTable() {
 
   const filtered = sites.filter((s) => {
     if (filterCat !== 'all' && s.categoryId !== filterCat) return false;
-    if (q && !`${s.name} ${s.promoCode} ${s.summary}`.toLowerCase().includes(q)) return false;
+    if (q && !`${s.name} ${s.domain} ${s.promoCode} ${s.summary}`.toLowerCase().includes(q)) return false;
     return true;
   });
 
   if (filtered.length === 0) {
-    els.sitesTableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px;">暂无匹配的站点记录</td></tr>';
+    els.sitesTableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;">暂无匹配的站点记录</td></tr>';
     return;
   }
 
@@ -240,18 +257,62 @@ function renderSiteFiltersAndTable() {
         <tr>
           <td>
             <strong>${escapeHtml(s.name)}</strong>
-            ${s.featured ? ' <span class="type-pill is-freemium">置顶</span>' : ''}
-            ${s.visible === false ? ' <span class="status-pill is-inactive">已下架</span>' : ''}
+            ${s.featured ? ' · 置顶' : ''}
+            ${s.visible === false ? ' · 已下架' : ''}
           </td>
           <td>${escapeHtml(cat?.name || s.categoryId)}</td>
-          <td>${escapeHtml(s.badge || s.pricingType)}${s.promoCode ? ` · <code>${escapeHtml(s.promoCode)}</code>` : ''}</td>
+          <td>${escapeHtml(s.domain || '--')}${s.promoCode ? ` · <code>${escapeHtml(s.promoCode)}</code>` : ''}</td>
           <td class="tabular">${escapeHtml(s.status)} · ${clickCount} 次</td>
           <td class="tabular">${s.sortOrder}</td>
           <td>
             <div class="row-actions">
-              <button type="button" class="btn-sm" data-edit-site="${escapeHtml(s.id)}">编辑</button>
-              <button type="button" class="btn-sm" data-toggle-site="${escapeHtml(s.id)}">${s.visible === false ? '上架' : '下架'}</button>
+              <button type="button" class="btn-outline btn-sm" data-edit-site="${escapeHtml(s.id)}">编辑</button>
+              <button type="button" class="btn-outline btn-sm" data-toggle-site="${escapeHtml(s.id)}">${s.visible === false ? '上架' : '下架'}</button>
               <button type="button" class="btn-danger" data-del-site="${escapeHtml(s.id)}">删除</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
+}
+
+function renderDonationsTable() {
+  const list = adminState.donations || [];
+  if (list.length === 0) {
+    els.donationsTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;">暂无论坛捐赠提交记录</td></tr>';
+    return;
+  }
+
+  const statusLabels = {
+    pending: '待审核',
+    approved: '已通过展示',
+    rejected: '已拒绝'
+  };
+
+  els.donationsTableBody.innerHTML = list
+    .map((d) => {
+      const statusText = statusLabels[d.status] || d.status;
+      const contactText = d.donorContact ? `（联系：${escapeHtml(d.donorContact)}）` : '';
+      return `
+        <tr>
+          <td>
+            <strong>${escapeHtml(d.forumName)}</strong>
+            <div style="font-size:0.75rem;color:var(--sw-muted);">${escapeHtml(String(d.createdAt || '').slice(0, 10))}</div>
+          </td>
+          <td>
+            <div>${d.inviteType === 'link' ? '邀请链接' : '邀请码'}：<code>${escapeHtml(d.inviteValue)}</code></div>
+          </td>
+          <td>
+            <div>${escapeHtml(d.donorName || '匿名坛友')}${contactText}</div>
+            ${d.note ? `<div style="font-size:0.75rem;color:var(--sw-muted);">${escapeHtml(d.note)}</div>` : ''}
+          </td>
+          <td><strong>${escapeHtml(statusText)}</strong></td>
+          <td>
+            <div class="row-actions">
+              ${d.status !== 'approved' ? `<button type="button" class="btn-solid btn-sm" data-approve-don="${escapeHtml(d.id)}">通过并展示</button>` : `<button type="button" class="btn-outline btn-sm" data-reject-don="${escapeHtml(d.id)}">下架</button>`}
+              ${d.status === 'pending' ? `<button type="button" class="btn-outline btn-sm" data-reject-don="${escapeHtml(d.id)}">拒绝</button>` : ''}
+              <button type="button" class="btn-danger" data-del-don="${escapeHtml(d.id)}">删除</button>
             </div>
           </td>
         </tr>
@@ -269,14 +330,14 @@ function renderCategoriesTable() {
     .map(
       (c) => `
       <tr>
-        <td>${escapeHtml(c.icon || '📁')} <strong>${escapeHtml(c.name)}</strong></td>
+        <td><strong>${escapeHtml(c.name)}</strong></td>
         <td><code>${escapeHtml(c.slug)}</code></td>
         <td>${escapeHtml(c.description || '--')}</td>
         <td class="tabular">${counts.get(c.id) || 0}</td>
         <td>#${c.sortOrder} · ${c.visible !== false ? '可见' : '隐藏'}</td>
         <td>
           <div class="row-actions">
-            <button type="button" class="btn-sm" data-edit-cat="${escapeHtml(c.id)}">编辑</button>
+            <button type="button" class="btn-outline btn-sm" data-edit-cat="${escapeHtml(c.id)}">编辑</button>
             ${c.id === 'other' ? '' : `<button type="button" class="btn-danger" data-del-cat="${escapeHtml(c.id)}">删除</button>`}
           </div>
         </td>
@@ -328,7 +389,7 @@ function openSiteModal(site = null) {
   const { categories } = adminState.data;
   const catSelect = document.getElementById('siteCatSelect');
   catSelect.innerHTML = categories
-    .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon || '')} ${escapeHtml(c.name)}</option>`)
+    .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`)
     .join('');
 
   els.siteModalTitle.textContent = site ? `编辑站点：${site.name}` : '新增站点';
@@ -336,7 +397,9 @@ function openSiteModal(site = null) {
   document.getElementById('siteNameInput').value = site?.name || '';
   catSelect.value = site?.categoryId || categories[0]?.id || 'other';
   document.getElementById('siteUrlInput').value = site?.url || '';
+  document.getElementById('siteDomainInput').value = site?.domain || '';
   document.getElementById('siteCtaInput').value = site?.ctaText || '查看福利并注册';
+  document.getElementById('siteRegModeInput').value = site?.registrationMode || '';
   document.getElementById('sitePricingSelect').value = site?.pricingType || 'free';
   document.getElementById('siteBadgeInput').value = site?.badge || '免费公益';
   document.getElementById('siteAvatarInput').value = site?.avatar || '';
@@ -374,10 +437,13 @@ function openCatModal(cat = null) {
 els.loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
-    await apiFetch('/api/auth/login', {
+    const res = await apiFetch('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ password: els.loginPassword.value })
     });
+    if (res.token) {
+      sessionStorage.setItem(STORAGE_BEARER_KEY, res.token);
+    }
     els.loginPassword.value = '';
     showAdmin();
     await loadAdminData();
@@ -388,12 +454,13 @@ els.loginForm.addEventListener('submit', async (e) => {
 });
 
 els.logoutBtn.addEventListener('click', async () => {
-  await apiFetch('/api/auth/logout', { method: 'POST' });
+  sessionStorage.removeItem(STORAGE_BEARER_KEY);
+  await apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
   showLogin(true);
   showToast('已退出登录');
 });
 
-// 站点管理事件
+// 站点管理
 els.adminSiteCatFilter.addEventListener('change', renderSiteFiltersAndTable);
 els.adminSiteSearch.addEventListener('input', renderSiteFiltersAndTable);
 els.addSiteBtn.addEventListener('click', () => openSiteModal(null));
@@ -446,7 +513,9 @@ els.siteForm.addEventListener('submit', async (e) => {
     name: document.getElementById('siteNameInput').value.trim(),
     categoryId: document.getElementById('siteCatSelect').value,
     url: document.getElementById('siteUrlInput').value.trim(),
+    domain: document.getElementById('siteDomainInput').value.trim(),
     ctaText: document.getElementById('siteCtaInput').value.trim() || '查看福利并注册',
+    registrationMode: document.getElementById('siteRegModeInput').value.trim(),
     pricingType: document.getElementById('sitePricingSelect').value,
     badge: document.getElementById('siteBadgeInput').value.trim(),
     avatar: document.getElementById('siteAvatarInput').value.trim(),
@@ -479,7 +548,66 @@ els.siteForm.addEventListener('submit', async (e) => {
   }
 });
 
-// 分类管理事件
+// 捐赠审核操作
+els.refreshDonationsBtn.addEventListener('click', async () => {
+  try {
+    const res = await apiFetch('/api/admin/donations', { method: 'GET' });
+    adminState.donations = res.donations || [];
+    renderAll();
+    showToast('捐赠列表已刷新');
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+els.donationsTableBody.addEventListener('click', async (e) => {
+  const approveId = e.target.closest('[data-approve-don]')?.dataset.approveDon;
+  if (approveId) {
+    try {
+      const res = await apiFetch(`/api/admin/donations/${encodeURIComponent(approveId)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: 'approved' })
+      });
+      adminState.donations = res.donations || [];
+      renderAll();
+      showToast('已审核通过，前台已展示');
+    } catch (err) {
+      showToast(err.message);
+    }
+    return;
+  }
+
+  const rejectId = e.target.closest('[data-reject-don]')?.dataset.rejectDon;
+  if (rejectId) {
+    try {
+      const res = await apiFetch(`/api/admin/donations/${encodeURIComponent(rejectId)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: 'rejected' })
+      });
+      adminState.donations = res.donations || [];
+      renderAll();
+      showToast('已拒绝/下架该捐赠记录');
+    } catch (err) {
+      showToast(err.message);
+    }
+    return;
+  }
+
+  const delId = e.target.closest('[data-del-don]')?.dataset.delDon;
+  if (delId) {
+    if (!confirm('确定删除该捐赠记录吗？')) return;
+    try {
+      const res = await apiFetch(`/api/admin/donations/${encodeURIComponent(delId)}`, { method: 'DELETE' });
+      adminState.donations = res.donations || [];
+      renderAll();
+      showToast('捐赠记录已删除');
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+});
+
+// 分类管理
 els.addCatBtn.addEventListener('click', () => openCatModal(null));
 
 els.catsTableBody.addEventListener('click', async (e) => {
@@ -580,9 +708,29 @@ els.settingsForm.addEventListener('submit', async (e) => {
   }
 });
 
-// JSON 数据中心
-els.downloadJsonBtn.addEventListener('click', () => {
-  window.location.href = '/api/admin/export';
+// JSON 数据中心（兼容同源与跨域导出）
+els.downloadJsonBtn.addEventListener('click', async () => {
+  if (!API_BASE) {
+    window.location.href = '/api/admin/export';
+    return;
+  }
+  try {
+    const bearer = sessionStorage.getItem(STORAGE_BEARER_KEY);
+    const res = await fetch(apiUrl('/api/admin/export'), {
+      credentials: 'include',
+      headers: bearer ? { Authorization: `Bearer ${bearer}` } : {}
+    });
+    if (!res.ok) throw new Error('导出失败');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `aff-nav-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    showToast(err.message);
+  }
 });
 
 els.uploadJsonFile.addEventListener('change', async (e) => {

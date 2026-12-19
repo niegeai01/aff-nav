@@ -1,29 +1,31 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="dark light">
+  <meta name="color-scheme" content="light dark">
   <title>NieGe Meta AFF Navigation</title>
-  <meta name="description" content="AI 中转站、VPS、论坛站点、免费域名与实用优惠资源导航">
+  <meta name="description" content="AI 中转站、论坛站点、VPS 与免费域名实用资源索引">
+  <link rel="icon" type="image/png" href="https://cdn.niege.app/optimized/1X/b1137359877e2fa4f189e3c6509959d6ffc6d1fb_2_32x32.png">
+  <link rel="apple-touch-icon" type="image/png" href="https://cdn.niege.app/optimized/1X/b1137359877e2fa4f189e3c6509959d6ffc6d1fb_2_180x180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/config.js"></script>
 </head>
 <body>
   <header class="topbar" id="top">
     <div class="container topbar-inner">
       <a class="brand" href="#top" aria-label="返回顶部">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2L20 7V17L12 22L4 17V7L12 2Z" stroke="currentColor" stroke-width="1.8"/>
-            <path d="M12 7V17M7.5 10L12 12.5L16.5 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-        </span>
-        <span class="brand-text">
-          <strong id="siteName">NieGe Meta AFF Navigation</strong>
-        </span>
+        <img
+          class="brand-favicon"
+          src="https://cdn.niege.app/optimized/1X/b1137359877e2fa4f189e3c6509959d6ffc6d1fb_2_32x32.png"
+          alt=""
+          width="24"
+          height="24"
+        >
+        <strong class="brand-name" id="siteName">NieGe Meta AFF Navigation</strong>
       </a>
 
       <div class="search-wrap">
@@ -31,43 +33,63 @@
         <input
           id="searchInput"
           type="search"
-          placeholder="搜索站名、模型、额度、推广码..."
+          placeholder="搜索站名、模型、邀请码..."
           autocomplete="off"
         >
-        <kbd class="search-kbd" aria-hidden="true">Ctrl K</kbd>
+        <span class="search-kbd" aria-hidden="true">Ctrl K</span>
       </div>
 
       <div class="topbar-actions">
-        <span class="update-pill" id="updatedPill">更新 --</span>
-        <button type="button" class="icon-btn" id="favFilterBtn" aria-pressed="false" title="仅看收藏">
-          <span aria-hidden="true">★</span>
-          <span>收藏 <span id="favCount" class="tabular">0</span></span>
+        <button type="button" class="nav-btn nav-btn-accent" id="openDonateBtn">捐赠邀请</button>
+        <button type="button" class="nav-btn" id="favFilterBtn" aria-pressed="false">
+          <span>收藏</span>
+          <span id="favCount" class="tabular">0</span>
         </button>
-        <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="切换深浅色主题" title="切换主题">
-          <span id="themeIcon" aria-hidden="true">☀</span>
+        <button type="button" class="nav-btn" id="themeToggleBtn" aria-label="切换浅色/深色主题">
+          <span id="themeLabel">夜幕</span>
         </button>
-        <a class="admin-entry-btn" href="/admin">后台管理</a>
+        <a class="nav-btn" href="/admin/">后台</a>
       </div>
     </div>
   </header>
 
-  <nav class="category-bar" aria-label="站点分类">
-    <div class="container category-bar-inner">
-      <div class="category-tabs" id="categoryTabs" role="tablist"></div>
-    </div>
-  </nav>
+  <main class="container main-content">
+    <section class="masthead" aria-label="站点导览">
+      <div class="masthead-left">
+        <h1 class="masthead-title" id="activeCategoryTitle">全部收录索引</h1>
+        <p class="masthead-desc" id="activeCategoryDesc">AI 中转站、技术论坛与基础设施精选入口</p>
+      </div>
+      <div class="masthead-right">
+        <div class="masthead-stat">
+          <span class="stat-key">当前匹配</span>
+          <strong class="stat-val tabular" id="siteCounter">0 / 0</strong>
+        </div>
+        <div class="masthead-stat">
+          <span class="stat-key">数据更新</span>
+          <strong class="stat-val tabular" id="updatedDate">--</strong>
+        </div>
+      </div>
+    </section>
 
-  <section class="filter-bar" aria-label="筛选与排序控制">
-    <div class="container filter-bar-inner">
+    <div class="notice-banner" id="noticeBanner" hidden>
+      <p id="noticeText"></p>
+      <button type="button" class="notice-close" id="noticeCloseBtn" aria-label="关闭公告">关闭</button>
+    </div>
+
+    <nav class="category-bar" aria-label="站点分类">
+      <div class="category-tabs" id="categoryTabs" role="tablist"></div>
+    </nav>
+
+    <section class="filter-bar" aria-label="筛选与排序控制">
       <div class="filter-controls">
         <div class="segmented" role="group" aria-label="计费类型筛选" id="pricingFilterGroup">
-          <button type="button" class="seg-btn is-active" data-pricing="all">全部类型</button>
+          <button type="button" class="seg-btn is-active" data-pricing="all">全部</button>
           <button type="button" class="seg-btn" data-pricing="free">免费公益</button>
-          <button type="button" class="seg-btn" data-pricing="freemium">免费+付费</button>
-          <button type="button" class="seg-btn" data-pricing="paid">付费优选</button>
+          <button type="button" class="seg-btn" data-pricing="freemium">混合</button>
+          <button type="button" class="seg-btn" data-pricing="paid">付费</button>
         </div>
 
-        <label class="toggle-chip">
+        <label class="toggle-check">
           <input type="checkbox" id="noKycCheckbox">
           <span>免 KYC</span>
         </label>
@@ -82,55 +104,50 @@
         </label>
       </div>
 
-      <div class="filter-meta">
-        <span class="site-counter tabular" id="siteCounter">0 / 0 站</span>
-        <div class="segmented view-toggle" role="group" aria-label="视图切换">
-          <button type="button" class="seg-btn is-active" data-view="grid" id="gridViewBtn">网格</button>
-          <button type="button" class="seg-btn" data-view="list" id="listViewBtn">列表</button>
-        </div>
+      <div class="segmented view-toggle" role="group" aria-label="视图切换">
+        <button type="button" class="seg-btn is-active" data-view="grid" id="gridViewBtn">网格</button>
+        <button type="button" class="seg-btn" data-view="list" id="listViewBtn">列表</button>
       </div>
-    </div>
-  </section>
-
-  <main class="container main-content">
-    <div class="notice-banner" id="noticeBanner" hidden>
-      <div class="notice-body">
-        <span class="notice-dot" aria-hidden="true"></span>
-        <p id="noticeText"></p>
-      </div>
-      <button type="button" class="notice-close" id="noticeCloseBtn" aria-label="关闭公告">✕</button>
-    </div>
-
-    <header class="section-head" id="categoryHeader">
-      <h1 class="section-title" id="activeCategoryTitle">全部资源</h1>
-      <p class="section-subtitle" id="activeCategoryDesc">按分类与标签快速筛选，支持一键复制推广码与收藏管理</p>
-    </header>
+    </section>
 
     <section aria-label="站点列表">
       <div class="cards-grid" id="sitesContainer"></div>
       <div class="empty-state" id="emptyState" hidden>
-        <p class="empty-title" id="emptyTitle">当前分类暂无站点</p>
-        <p class="empty-desc" id="emptyDesc">你可以切换其他分类，或前往后台管理添加新的站点资源。</p>
+        <h2 class="empty-title" id="emptyTitle">当前分类暂无站点</h2>
+        <p class="empty-desc" id="emptyDesc">你可以切换其他分类，或前往管理后台添加新站点。</p>
         <div class="empty-actions">
-          <button type="button" class="btn-secondary" id="resetFiltersBtn">重置筛选条件</button>
-          <a class="btn-primary-inline" href="/admin">前往后台添加站点</a>
+          <button type="button" class="btn-outline" id="resetFiltersBtn">重置筛选条件</button>
+          <a class="btn-solid" href="/admin/">前往后台添加</a>
         </div>
       </div>
     </section>
 
+    <section class="donations-section" id="donationsSection" hidden>
+      <div class="section-rule-head">
+        <div>
+          <h2 class="section-heading">社区捐赠邀请池</h2>
+          <p class="section-sub">由社区用户捐赠并经管理员审核展示的论坛邀请码与注册入口</p>
+        </div>
+        <button type="button" class="btn-solid" id="donateSectionBtn">我也要捐赠</button>
+      </div>
+      <div class="donation-grid" id="donationsGrid"></div>
+    </section>
+
     <section class="compare-section" id="compareSection" hidden>
-      <div class="section-head compact">
-        <h2 class="section-title-sm" id="compareTitle">额度与条件对比表</h2>
-        <p class="section-subtitle">横向对比当前视图下各站点的额度规则、门槛与推广码</p>
+      <div class="section-rule-head">
+        <div>
+          <h2 class="section-heading" id="compareTitle">AI 中转站额度与条件对比</h2>
+          <p class="section-sub">横向核对福利额度、注册门槛与推广码参数</p>
+        </div>
       </div>
       <div tabindex="0" role="region" aria-labelledby="compareTitle" class="table-wrapper">
         <table class="compare-table" id="compareTable">
           <thead>
             <tr>
-              <th>站点名称</th>
-              <th>分类 / 类型</th>
-              <th>额度 / 签到规则</th>
-              <th>推广码 / 门槛</th>
+              <th>站点</th>
+              <th>福利与额度说明</th>
+              <th>门槛 / KYC</th>
+              <th>推广码</th>
               <th>热度</th>
               <th>入口</th>
             </tr>
@@ -141,8 +158,8 @@
     </section>
 
     <section class="faq-section" id="faqSection" hidden>
-      <div class="section-head compact">
-        <h2 class="section-title-sm">常见问题</h2>
+      <div class="section-rule-head">
+        <h2 class="section-heading">常见问题</h2>
       </div>
       <div class="faq-list" id="faqList"></div>
     </section>
@@ -152,11 +169,71 @@
     <div class="container footer-inner">
       <p class="footer-disclaimer" id="footerDisclaimer"></p>
       <div class="footer-meta">
-        <span id="footerUpdated">数据更新时间：--</span>
-        <a href="/admin">管理后台</a>
+        <span id="footerUpdated">更新：--</span>
+        <a href="/admin/">管理后台</a>
       </div>
     </div>
   </footer>
+
+  <!-- 论坛捐赠邀请提交弹窗 -->
+  <dialog class="modal-dialog" id="donateModal" closedby="any" aria-labelledby="donateModalTitle">
+    <form id="donateForm">
+      <div class="modal-header">
+        <h2 id="donateModalTitle">捐赠论坛邀请码 / 链接</h2>
+        <button type="button" class="btn-outline btn-sm" data-close-modal="donateModal">关闭</button>
+      </div>
+      <div class="modal-body form-grid">
+        <p class="modal-intro">提交后的邀请信息会先进入审核队列，管理员核验有效后将公开展示在对应论坛卡片及捐赠池中。</p>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="donateSiteSelect">关联论坛</label>
+            <select id="donateSiteSelect">
+              <option value="">其他论坛（手动填写名称）</option>
+            </select>
+          </div>
+          <div class="field" id="donateCustomForumWrap">
+            <label for="donateForumName">论坛名称 *</label>
+            <input id="donateForumName" type="text" maxlength="60" placeholder="例如：NodeLoc">
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="donateInviteType">捐赠形式</label>
+            <select id="donateInviteType">
+              <option value="code">邀请码</option>
+              <option value="link">专属邀请链接</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="donateInviteValue">邀请码或链接 *</label>
+            <input id="donateInviteValue" type="text" required maxlength="300" placeholder="填写邀请码或 https:// 邀请链接">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="donateNote">使用说明 / 备注</label>
+          <textarea id="donateNote" maxlength="300" placeholder="例如：有效期 7 天，注册后请正常发帖遵守版规"></textarea>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="donateDonorName">捐赠者署名（公开展示）</label>
+            <input id="donateDonorName" type="text" maxlength="40" placeholder="匿名坛友">
+          </div>
+          <div class="field">
+            <label for="donateDonorContact">联系方式（仅管理员可见）</label>
+            <input id="donateDonorContact" type="text" maxlength="80" placeholder="可选，如 TG / 邮箱">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" data-close-modal="donateModal">取消</button>
+        <button type="submit" class="btn-solid" id="donateSubmitBtn">提交等待审核</button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 

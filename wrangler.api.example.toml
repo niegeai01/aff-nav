@@ -1,0 +1,12 @@
+# 如需将后端作为独立 API Worker 部署（用于完全前后端分离、跨账号绑定域名），
+# 可复制本文件为 wrangler.api.toml 并使用 `npx wrangler deploy --config wrangler.api.toml` 部署。
+# keep_vars = true 可确保控制台手动添加的 Secrets / 变量在部署后不会被清空。
+
+name = "aff-nav-api"
+main = "src/worker.js"
+compatibility_date = "2026-01-01"
+keep_vars = true
+
+# [[kv_namespaces]]
+# binding = "NAV_KV"
+# id = "你的真实KV_NAMESPACE_ID"

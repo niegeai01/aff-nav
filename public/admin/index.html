@@ -1,36 +1,38 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="dark light">
+  <meta name="color-scheme" content="light dark">
   <title>后台管理 - NieGe Meta AFF Navigation</title>
+  <link rel="icon" type="image/png" href="https://cdn.niege.app/optimized/1X/b1137359877e2fa4f189e3c6509959d6ffc6d1fb_2_32x32.png">
+  <link rel="apple-touch-icon" type="image/png" href="https://cdn.niege.app/optimized/1X/b1137359877e2fa4f189e3c6509959d6ffc6d1fb_2_180x180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/config.js"></script>
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
       <a class="brand" href="/">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2L20 7V17L12 22L4 17V7L12 2Z" stroke="currentColor" stroke-width="1.8"/>
-            <path d="M12 7V17M7.5 10L12 12.5L16.5 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-        </span>
-        <span class="brand-text">
-          <strong>NieGe Meta AFF Navigation 后台</strong>
-        </span>
+        <img
+          class="brand-favicon"
+          src="https://cdn.niege.app/optimized/1X/b1137359877e2fa4f189e3c6509959d6ffc6d1fb_2_32x32.png"
+          alt=""
+          width="24"
+          height="24"
+        >
+        <strong class="brand-name">NieGe Meta AFF Navigation · 管理后台</strong>
       </a>
 
       <div class="topbar-actions">
-        <a class="admin-entry-btn" href="/">返回前台</a>
-        <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="切换主题">
-          <span id="themeIcon" aria-hidden="true">☀</span>
+        <a class="nav-btn" href="/">返回前台</a>
+        <button type="button" class="nav-btn" id="themeToggleBtn" aria-label="切换主题">
+          <span id="themeLabel">夜幕</span>
         </button>
-        <button type="button" class="btn-sm" id="logoutBtn" hidden>退出登录</button>
+        <button type="button" class="nav-btn nav-btn-accent" id="logoutBtn" hidden>退出登录</button>
       </div>
     </div>
   </header>
@@ -38,27 +40,31 @@
   <main class="container admin-shell">
     <section class="login-panel" id="loginPanel" hidden>
       <h1>管理员登录</h1>
-      <p>请输入环境变量中配置的后台管理密码（`ADMIN_PASSWORD`）</p>
+      <p>请输入在环境变量中配置的后台密码（ADMIN_PASSWORD）</p>
       <div class="alert-warn" id="authConfigWarn" hidden>
-        当前尚未检测到 `ADMIN_PASSWORD`，请在 `.dev.vars` 或 Cloudflare Secret 中配置后重启服务。
+        当前未检测到 ADMIN_PASSWORD，请在本地 .dev.vars 或 Cloudflare Pages Variables and Secrets 中配置后重试。
       </div>
       <form class="form-grid" id="loginForm">
         <div class="field">
           <label for="loginPassword">管理密码</label>
           <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="请输入管理密码">
         </div>
-        <button type="submit" class="btn-primary">登录后台</button>
+        <button type="submit" class="btn-solid">登录后台</button>
       </form>
     </section>
 
     <section id="adminApp" hidden>
       <div class="alert-warn" id="kvWarning" hidden>
-        当前未检测到 KV 存储绑定（`NAV_KV`），在线编辑将无法持久化。请参考 README 绑定 Cloudflare KV 命名空间。
+        当前未绑定 KV 命名空间（NAV_KV），在线修改与捐赠审核暂无法持久化，请在 Cloudflare Pages Settings → Bindings 中绑定 NAV_KV。
       </div>
 
       <div class="admin-tabs" id="adminTabs" role="tablist">
         <button type="button" class="cat-tab is-active" data-tab="overview">数据概览</button>
         <button type="button" class="cat-tab" data-tab="sites">站点管理</button>
+        <button type="button" class="cat-tab" data-tab="donations">
+          <span>捐赠审核</span>
+          <span id="pendingDonationBadge" class="cat-count tabular">0</span>
+        </button>
         <button type="button" class="cat-tab" data-tab="categories">分类管理</button>
         <button type="button" class="cat-tab" data-tab="settings">站点设置与 FAQ</button>
         <button type="button" class="cat-tab" data-tab="json">JSON 数据中心</button>
@@ -68,13 +74,13 @@
       <section class="admin-panel-card" id="tab-overview">
         <div class="stats-grid" id="statsGrid"></div>
         <div class="panel-toolbar">
-          <h2 class="section-title-sm">热门点击与分类分布</h2>
+          <h2 class="section-heading">分类站点分布</h2>
         </div>
         <div class="table-wrapper">
           <table class="admin-table">
             <thead>
               <tr>
-                <th>分类</th>
+                <th>分类名称</th>
                 <th>站点数</th>
                 <th>可见状态</th>
                 <th>排序权重</th>
@@ -95,9 +101,9 @@
                 <option value="all">全部分类</option>
               </select>
             </label>
-            <input id="adminSiteSearch" type="search" placeholder="搜索站点名称或推广码..." style="height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg-subtle);">
+            <input id="adminSiteSearch" type="search" placeholder="搜索站名或推广码..." style="height:34px;padding:0 10px;border:1px solid var(--sw-ink);background:var(--sw-paper);">
           </div>
-          <button type="button" class="btn-primary" id="addSiteBtn">+ 新增站点</button>
+          <button type="button" class="btn-solid" id="addSiteBtn">+ 新增站点</button>
         </div>
 
         <div class="table-wrapper">
@@ -106,7 +112,7 @@
               <tr>
                 <th>站点</th>
                 <th>所属分类</th>
-                <th>类型 / 推广码</th>
+                <th>域名 / 推广码</th>
                 <th>状态 / 点击</th>
                 <th>排序</th>
                 <th>操作</th>
@@ -117,17 +123,43 @@
         </div>
       </section>
 
+      <!-- 捐赠审核 -->
+      <section class="admin-panel-card" id="tab-donations" hidden>
+        <div class="panel-toolbar">
+          <div>
+            <h2 class="section-heading">论坛捐赠邀请审核</h2>
+            <p class="section-sub">用户提交的邀请码或链接在此审核，点击「通过并展示」后立即同步到前台展示。</p>
+          </div>
+          <button type="button" class="btn-outline" id="refreshDonationsBtn">刷新列表</button>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>论坛 / 关联站点</th>
+                <th>捐赠内容</th>
+                <th>捐赠人 / 备注</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="donationsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- 分类管理 -->
       <section class="admin-panel-card" id="tab-categories" hidden>
         <div class="panel-toolbar">
-          <h2 class="section-title-sm">分类管理（支持排序、图标与显隐控制）</h2>
-          <button type="button" class="btn-primary" id="addCatBtn">+ 新增分类</button>
+          <h2 class="section-heading">分类管理</h2>
+          <button type="button" class="btn-solid" id="addCatBtn">+ 新增分类</button>
         </div>
         <div class="table-wrapper">
           <table class="admin-table">
             <thead>
               <tr>
-                <th>图标 & 名称</th>
+                <th>分类名称</th>
                 <th>Slug / ID</th>
                 <th>描述</th>
                 <th>站点数</th>
@@ -166,18 +198,18 @@
 
           <div class="checkbox-row">
             <label class="checkbox-label"><input id="setShowAnnouncement" type="checkbox"> 显示顶部公告</label>
-            <label class="checkbox-label"><input id="setShowCompareTable" type="checkbox"> 显示横向对比表</label>
+            <label class="checkbox-label"><input id="setShowCompareTable" type="checkbox"> 显示 AI 中转站对比表</label>
             <label class="checkbox-label"><input id="setShowFaq" type="checkbox"> 显示常见问题 FAQ</label>
           </div>
 
           <div class="panel-toolbar" style="margin-top:12px;margin-bottom:4px;">
-            <h2 class="section-title-sm">常见问题（FAQ）列表</h2>
-            <button type="button" class="btn-sm" id="addFaqBtn">+ 添加问答</button>
+            <h2 class="section-heading">常见问题（FAQ）列表</h2>
+            <button type="button" class="btn-outline btn-sm" id="addFaqBtn">+ 添加问答</button>
           </div>
           <div class="form-grid" id="faqEditorList"></div>
 
           <div>
-            <button type="submit" class="btn-primary">保存设置与 FAQ</button>
+            <button type="submit" class="btn-solid">保存设置与 FAQ</button>
           </div>
         </form>
       </section>
@@ -185,14 +217,14 @@
       <!-- JSON 数据中心 -->
       <section class="admin-panel-card" id="tab-json" hidden>
         <div class="panel-toolbar">
-          <h2 class="section-title-sm">JSON 数据导入 / 导出 / 备份恢复</h2>
+          <h2 class="section-heading">JSON 数据导入 / 导出 / 重置</h2>
           <div class="row-actions">
-            <button type="button" class="btn-sm" id="downloadJsonBtn">下载 JSON 备份</button>
-            <label class="btn-sm" style="display:inline-flex;align-items:center;cursor:pointer;">
+            <button type="button" class="btn-outline btn-sm" id="downloadJsonBtn">下载 JSON 备份</button>
+            <label class="btn-outline btn-sm" style="cursor:pointer;">
               从文件读取
               <input type="file" id="uploadJsonFile" accept="application/json,.json" hidden>
             </label>
-            <button type="button" class="btn-primary" id="importJsonBtn">校验并保存覆盖</button>
+            <button type="button" class="btn-solid btn-sm" id="importJsonBtn">校验并保存覆盖</button>
             <button type="button" class="btn-danger" id="resetSeedBtn">重置为初始种子数据</button>
           </div>
         </div>
@@ -206,7 +238,7 @@
     <form id="siteForm">
       <div class="modal-header">
         <h2 id="siteModalTitle">新增站点</h2>
-        <button type="button" class="btn-sm" data-close-modal="siteModal">关闭</button>
+        <button type="button" class="btn-outline btn-sm" data-close-modal="siteModal">关闭</button>
       </div>
       <div class="modal-body form-grid">
         <input type="hidden" id="siteEditId">
@@ -223,12 +255,23 @@
 
         <div class="form-row-2">
           <div class="field">
-            <label for="siteUrlInput">跳转链接（含 AFF 参数）*</label>
+            <label for="siteUrlInput">跳转链接（含 AFF / 邀请参数）*</label>
             <input id="siteUrlInput" type="url" required placeholder="https://...">
           </div>
           <div class="field">
+            <label for="siteDomainInput">图标域名（默认自动提取，用于 a.favicon.im）</label>
+            <input id="siteDomainInput" type="text" placeholder="例如：sub.omniai.cc">
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
             <label for="siteCtaInput">按钮文案</label>
             <input id="siteCtaInput" type="text" placeholder="查看福利并注册">
+          </div>
+          <div class="field">
+            <label for="siteRegModeInput">注册方式 / 门槛摘要</label>
+            <input id="siteRegModeInput" type="text" placeholder="例如：开放注册 · 邀请奖励">
           </div>
         </div>
 
@@ -243,13 +286,13 @@
           </div>
           <div class="field">
             <label for="siteBadgeInput">类型角标文案</label>
-            <input id="siteBadgeInput" type="text" placeholder="免费公益 / 性价比VPS">
+            <input id="siteBadgeInput" type="text" placeholder="免费公益 / 技术社区">
           </div>
         </div>
 
         <div class="form-row-2">
           <div class="field">
-            <label for="siteAvatarInput">图标字符（1-2字）</label>
+            <label for="siteAvatarInput">兜底字符（图标失败时显示）</label>
             <input id="siteAvatarInput" type="text" maxlength="2" placeholder="自动取首字">
           </div>
           <div class="field">
@@ -264,29 +307,29 @@
         </div>
 
         <div class="field">
-          <label for="siteWelfareInput">新用户福利 / 核心优惠</label>
-          <textarea id="siteWelfareInput" placeholder="如：注册送 $1000 额度，首单 5 折等"></textarea>
+          <label for="siteWelfareInput">新用户福利（AI中转站卡片重点展示）</label>
+          <textarea id="siteWelfareInput" placeholder="如：推荐注册额外得 $1000 额度"></textarea>
         </div>
 
         <div class="form-row-2">
           <div class="field">
-            <label for="siteQuotaSummaryInput">额度 / 套餐摘要</label>
-            <input id="siteQuotaSummaryInput" type="text" placeholder="如：300 额度 / 天">
+            <label for="siteQuotaSummaryInput">额度 / 注册说明摘要</label>
+            <input id="siteQuotaSummaryInput" type="text">
           </div>
           <div class="field">
-            <label for="siteQuotaNoteInput">额度补充说明</label>
-            <input id="siteQuotaNoteInput" type="text" placeholder="如：每日 0 点刷新">
+            <label for="siteQuotaNoteInput">补充备注</label>
+            <input id="siteQuotaNoteInput" type="text">
           </div>
         </div>
 
         <div class="form-row-2">
           <div class="field">
-            <label for="siteModelsInput">支持模型 / 规格（逗号分隔）</label>
-            <input id="siteModelsInput" type="text" placeholder="如：DeepSeek, GPT, 1C1G">
+            <label for="siteModelsInput">支持模型（逗号分隔）</label>
+            <input id="siteModelsInput" type="text" placeholder="Claude, GPT, Gemini">
           </div>
           <div class="field">
             <label for="siteTagsInput">特性标签（逗号分隔）</label>
-            <input id="siteTagsInput" type="text" placeholder="如：连续签到, 免KYC">
+            <input id="siteTagsInput" type="text" placeholder="Sub2API, 每日签到">
           </div>
         </div>
 
@@ -323,8 +366,8 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn-secondary" data-close-modal="siteModal">取消</button>
-        <button type="submit" class="btn-primary">保存站点</button>
+        <button type="button" class="btn-outline" data-close-modal="siteModal">取消</button>
+        <button type="submit" class="btn-solid">保存站点</button>
       </div>
     </form>
   </dialog>
@@ -334,7 +377,7 @@
     <form id="catForm">
       <div class="modal-header">
         <h2 id="catModalTitle">新增分类</h2>
-        <button type="button" class="btn-sm" data-close-modal="catModal">关闭</button>
+        <button type="button" class="btn-outline btn-sm" data-close-modal="catModal">关闭</button>
       </div>
       <div class="modal-body form-grid">
         <input type="hidden" id="catEditId">
@@ -350,7 +393,7 @@
         </div>
         <div class="form-row-2">
           <div class="field">
-            <label for="catIconInput">图标 Emoji</label>
+            <label for="catIconInput">图标字符</label>
             <input id="catIconInput" type="text" value="📁">
           </div>
           <div class="field">
@@ -360,13 +403,13 @@
         </div>
         <div class="field">
           <label for="catDescInput">分类简介</label>
-          <input id="catDescInput" type="text" placeholder="展示在分类标题下方">
+          <input id="catDescInput" type="text" placeholder="展示在题头下方">
         </div>
         <label class="checkbox-label"><input id="catVisibleInput" type="checkbox" checked> 前台可见</label>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn-secondary" data-close-modal="catModal">取消</button>
-        <button type="submit" class="btn-primary">保存分类</button>
+        <button type="button" class="btn-outline" data-close-modal="catModal">取消</button>
+        <button type="submit" class="btn-solid">保存分类</button>
       </div>
     </form>
   </dialog>
