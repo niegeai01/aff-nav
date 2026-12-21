@@ -117,6 +117,7 @@ function normalizeData(raw) {
     showAnnouncement: input.settings?.showAnnouncement !== undefined ? Boolean(input.settings.showAnnouncement) : base.settings.showAnnouncement,
     showCompareTable: input.settings?.showCompareTable !== undefined ? Boolean(input.settings.showCompareTable) : base.settings.showCompareTable,
     showFaq: input.settings?.showFaq !== undefined ? Boolean(input.settings.showFaq) : base.settings.showFaq,
+    defaultStyle: ['swiss', 'tibosay'].includes(input.settings?.defaultStyle) ? input.settings.defaultStyle : (base.settings.defaultStyle || 'swiss'),
     footerDisclaimer: String(input.settings?.footerDisclaimer ?? base.settings.footerDisclaimer).trim()
   };
 

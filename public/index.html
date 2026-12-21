@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-style="swiss" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,8 +10,21 @@
   <link rel="apple-touch-icon" type="image/png" href="https://cdn.niege.app/optimized/1X/b1137359877e2fa4f189e3c6509959d6ffc6d1fb_2_180x180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/style.css">
+  <script>
+    (function () {
+      try {
+        var s = localStorage.getItem('aff_nav_style');
+        var t = localStorage.getItem('aff_nav_theme');
+        if (s === 'swiss' || s === 'tibosay') document.documentElement.setAttribute('data-style', s);
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+          document.documentElement.style.colorScheme = t;
+        }
+      } catch (e) {}
+    })();
+  </script>
   <script src="/assets/config.js"></script>
 </head>
 <body>
@@ -40,13 +53,17 @@
       </div>
 
       <div class="topbar-actions">
+        <div class="style-switcher" id="styleSwitcher" role="group" aria-label="界面主题风格切换">
+          <button type="button" class="style-opt-btn is-active" data-style-opt="swiss" aria-pressed="true">瑞士</button>
+          <button type="button" class="style-opt-btn" data-style-opt="tibosay" aria-pressed="false">暖纸</button>
+        </div>
         <button type="button" class="nav-btn nav-btn-accent" id="openDonateBtn">捐赠邀请</button>
         <button type="button" class="nav-btn" id="favFilterBtn" aria-pressed="false">
           <span>收藏</span>
           <span id="favCount" class="tabular">0</span>
         </button>
-        <button type="button" class="nav-btn" id="themeToggleBtn" aria-label="切换浅色/深色主题">
-          <span id="themeLabel">夜幕</span>
+        <button type="button" class="nav-btn" id="themeToggleBtn" aria-label="切换浅色/深色模式">
+          <span id="themeLabel">深色</span>
         </button>
         <a class="nav-btn" href="/admin/">后台</a>
       </div>

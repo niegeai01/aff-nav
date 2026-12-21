@@ -1,4 +1,5 @@
 const API_BASE = String(window.AFF_CONFIG?.API_BASE || '').replace(/\/+$/, '');
+const STORAGE_STYLE_KEY = 'aff_nav_style';
 const STORAGE_THEME_KEY = 'aff_nav_theme';
 const STORAGE_BEARER_KEY = 'aff_admin_bearer';
 
@@ -20,6 +21,7 @@ const els = {
   logoutBtn: document.getElementById('logoutBtn'),
   themeToggleBtn: document.getElementById('themeToggleBtn'),
   themeLabel: document.getElementById('themeLabel'),
+  styleSwitcher: document.getElementById('styleSwitcher'),
   adminTabs: document.getElementById('adminTabs'),
   pendingDonationBadge: document.getElementById('pendingDonationBadge'),
   statsGrid: document.getElementById('statsGrid'),
@@ -70,12 +72,40 @@ function showToast(message) {
   setTimeout(() => item.remove(), 2600);
 }
 
+function applyStyle(style, persist = true) {
+  const valid = style === 'tibosay' ? 'tibosay' : 'swiss';
+  document.documentElement.setAttribute('data-style', valid);
+  if (els.styleSwitcher) {
+    for (const btn of els.styleSwitcher.querySelectorAll('.style-opt-btn')) {
+      const active = btn.dataset.styleOpt === valid;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+  }
+  if (persist) {
+    localStorage.setItem(STORAGE_STYLE_KEY, valid);
+  }
+}
+
 function initTheme() {
+  const savedStyle = localStorage.getItem(STORAGE_STYLE_KEY);
+  applyStyle(savedStyle === 'tibosay' ? 'tibosay' : 'swiss', false);
+
   const saved = localStorage.getItem(STORAGE_THEME_KEY);
   const theme = saved === 'dark' || saved === 'light' ? saved : 'light';
   document.documentElement.setAttribute('data-theme', theme);
   document.documentElement.style.colorScheme = theme;
-  els.themeLabel.textContent = theme === 'light' ? '夜幕' : '纸白';
+  els.themeLabel.textContent = theme === 'light' ? '深色' : '浅色';
+}
+
+if (els.styleSwitcher) {
+  els.styleSwitcher.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-style-opt]');
+    if (!btn) return;
+    const next = btn.dataset.styleOpt;
+    applyStyle(next, true);
+    showToast(next === 'tibosay' ? '已切换为「暖纸手账」主题' : '已切换为「瑞士网格」主题');
+  });
 }
 
 els.themeToggleBtn.addEventListener('click', () => {
@@ -83,7 +113,7 @@ els.themeToggleBtn.addEventListener('click', () => {
   const next = cur === 'light' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', next);
   document.documentElement.style.colorScheme = next;
-  els.themeLabel.textContent = next === 'light' ? '夜幕' : '纸白';
+  els.themeLabel.textContent = next === 'light' ? '深色' : '浅色';
   localStorage.setItem(STORAGE_THEME_KEY, next);
 });
 
@@ -352,6 +382,7 @@ function renderSettingsForm() {
   const { settings, faqs } = adminState.data;
   document.getElementById('setSiteName').value = settings.siteName || '';
   document.getElementById('setSiteSubtitle').value = settings.siteSubtitle || '';
+  document.getElementById('setDefaultStyle').value = settings.defaultStyle === 'tibosay' ? 'tibosay' : 'swiss';
   document.getElementById('setAnnouncement').value = settings.announcement || '';
   document.getElementById('setFooterDisclaimer').value = settings.footerDisclaimer || '';
   document.getElementById('setShowAnnouncement').checked = settings.showAnnouncement !== false;
@@ -692,6 +723,7 @@ els.settingsForm.addEventListener('submit', async (e) => {
     settings: {
       siteName: document.getElementById('setSiteName').value.trim(),
       siteSubtitle: document.getElementById('setSiteSubtitle').value.trim(),
+      defaultStyle: document.getElementById('setDefaultStyle').value,
       announcement: document.getElementById('setAnnouncement').value.trim(),
       footerDisclaimer: document.getElementById('setFooterDisclaimer').value.trim(),
       showAnnouncement: document.getElementById('setShowAnnouncement').checked,

@@ -8,6 +8,7 @@
     "showAnnouncement": true,
     "showCompareTable": true,
     "showFaq": true,
+    "defaultStyle": "swiss",
     "footerDisclaimer": "本站为独立资源索引与优惠整理，与所列平台无官方背书关系；部分链接含推广返利（AFF），站内额度不等同现金，请以各平台实时规则为准。"
   },
   "categories": [

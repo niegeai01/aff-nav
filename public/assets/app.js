@@ -1,4 +1,5 @@
 const API_BASE = String(window.AFF_CONFIG?.API_BASE || '').replace(/\/+$/, '');
+const STORAGE_STYLE_KEY = 'aff_nav_style';
 const STORAGE_THEME_KEY = 'aff_nav_theme';
 const STORAGE_FAVS_KEY = 'aff_nav_favorites';
 const STORAGE_NOTICE_DISMISSED = 'aff_nav_notice_closed';
@@ -30,6 +31,7 @@ const els = {
   favCount: document.getElementById('favCount'),
   themeToggleBtn: document.getElementById('themeToggleBtn'),
   themeLabel: document.getElementById('themeLabel'),
+  styleSwitcher: document.getElementById('styleSwitcher'),
   openDonateBtn: document.getElementById('openDonateBtn'),
   donateSectionBtn: document.getElementById('donateSectionBtn'),
   categoryTabs: document.getElementById('categoryTabs'),
@@ -122,6 +124,27 @@ document.addEventListener('click', (e) => {
   if (closeId) document.getElementById(closeId)?.close();
 });
 
+function loadStyle(fallbackStyle = 'swiss') {
+  const saved = localStorage.getItem(STORAGE_STYLE_KEY);
+  const style = saved === 'swiss' || saved === 'tibosay' ? saved : (fallbackStyle === 'tibosay' ? 'tibosay' : 'swiss');
+  applyStyle(style, false);
+}
+
+function applyStyle(style, persist = true) {
+  const valid = style === 'tibosay' ? 'tibosay' : 'swiss';
+  document.documentElement.setAttribute('data-style', valid);
+  if (els.styleSwitcher) {
+    for (const btn of els.styleSwitcher.querySelectorAll('.style-opt-btn')) {
+      const active = btn.dataset.styleOpt === valid;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+  }
+  if (persist) {
+    localStorage.setItem(STORAGE_STYLE_KEY, valid);
+  }
+}
+
 function loadTheme() {
   const saved = localStorage.getItem(STORAGE_THEME_KEY);
   const preferred = saved === 'dark' || saved === 'light' ? saved : 'light';
@@ -131,7 +154,7 @@ function loadTheme() {
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   document.documentElement.style.colorScheme = theme;
-  els.themeLabel.textContent = theme === 'light' ? '夜幕' : '纸白';
+  els.themeLabel.textContent = theme === 'light' ? '深色' : '浅色';
   localStorage.setItem(STORAGE_THEME_KEY, theme);
 }
 
@@ -609,6 +632,10 @@ function applyGlobalSettings() {
   els.footerUpdated.textContent = `更新：${updatedAt || '--'}`;
   els.footerDisclaimer.textContent = settings.footerDisclaimer || '';
 
+  if (!localStorage.getItem(STORAGE_STYLE_KEY) && settings.defaultStyle) {
+    applyStyle(settings.defaultStyle, false);
+  }
+
   const dismissed = sessionStorage.getItem(STORAGE_NOTICE_DISMISSED) === '1';
   if (settings.showAnnouncement !== false && settings.announcement && !dismissed) {
     els.noticeText.textContent = settings.announcement;
@@ -656,6 +683,7 @@ function openDonateModal(preselectSiteId = '') {
 }
 
 async function init() {
+  loadStyle();
   loadTheme();
   loadFavorites();
 
@@ -679,6 +707,16 @@ async function init() {
 }
 
 // 事件绑定
+if (els.styleSwitcher) {
+  els.styleSwitcher.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-style-opt]');
+    if (!btn) return;
+    const next = btn.dataset.styleOpt;
+    applyStyle(next, true);
+    showToast(next === 'tibosay' ? '已切换为「暖纸手账」主题' : '已切换为「瑞士网格」主题');
+  });
+}
+
 els.themeToggleBtn.addEventListener('click', () => {
   const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
   applyTheme(current === 'light' ? 'dark' : 'light');
