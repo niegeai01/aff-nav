@@ -545,7 +545,7 @@ function renderApprovedDonationsSection() {
 
 function renderCompareTable(sites) {
   const aiSites = sites.filter((s) => s.categoryId === 'ai-relay');
-  const show = state.data.settings.showCompareTable !== false && aiSites.length > 0;
+  const show = state.activeCategory === 'ai-relay' && state.data.settings.showCompareTable !== false && aiSites.length > 0;
   els.compareSection.hidden = !show;
   if (!show) return;
 

@@ -198,7 +198,7 @@ function normalizeData(raw) {
     .filter((faq) => faq.question && faq.answer);
 
   return {
-    version: 3,
+    version: Number(input.version) || Number(seedData.version) || 4,
     updatedAt: String(input.updatedAt || todayDateString()).trim(),
     settings,
     categories,
@@ -215,7 +215,25 @@ async function loadData(env) {
   if (!stored) {
     return normalizeData(structuredClone(seedData));
   }
-  return normalizeData(stored);
+  const normalized = normalizeData(stored);
+  const targetVersion = Number(seedData.version) || 4;
+  if ((Number(stored.version) || 0) < targetVersion) {
+    const existingIds = new Set(normalized.sites.map((s) => s.id));
+    let added = false;
+    for (const seedSite of seedData.sites || []) {
+      if (!existingIds.has(seedSite.id)) {
+        normalized.sites.push(structuredClone(seedSite));
+        existingIds.add(seedSite.id);
+        added = true;
+      }
+    }
+    normalized.version = targetVersion;
+    if (added) {
+      normalized.updatedAt = seedData.updatedAt || todayDateString();
+    }
+    await env.NAV_KV.put(SITE_DATA_KEY, JSON.stringify(normalized));
+  }
+  return normalized;
 }
 
 async function saveData(env, data) {
@@ -223,6 +241,7 @@ async function saveData(env, data) {
     throw new Error('KV_NOT_BOUND');
   }
   const normalized = normalizeData(data);
+  normalized.version = Number(seedData.version) || 4;
   normalized.updatedAt = todayDateString();
   await env.NAV_KV.put(SITE_DATA_KEY, JSON.stringify(normalized));
   return normalized;
